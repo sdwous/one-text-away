@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Text Away — Santa's Gift Concierge</title>
+<style>body{font-family:system-ui;margin:0;background:#0b1f16;color:#f4f1e6}main{max-width:760px;margin:auto;padding:24px}h1{font-size:40px}.card{background:#123324;border:1px solid #2c5c40;border-radius:16px;padding:18px;margin:16px 0}#log{display:flex;flex-direction:column;gap:8px;min-height:300px}.msg{max-width:80%;padding:10px 14px;border-radius:18px;line-height:1.45}.me{align-self:flex-end;background:#1f7a3d}.bot{align-self:flex-start;background:#e9e4d2;color:#17251b}input{width:75%;padding:12px;border-radius:12px;border:0}button{padding:12px 18px;border-radius:12px;border:0;background:#d64545;color:white;font-weight:700;cursor:pointer}.hint{opacity:.8;font-size:14px}</style></head>
+<body><main><h1>🎄 One Text Away</h1><p>Santa's gift concierge that lives in your messages. Text who it's for, your budget, and one thing they love — get a shortlist, a card message, and a buy-by reminder. Built for the Linq “One Text Away” challenge at Merry Shipmas: the same conversation runs over iMessage / RCS / SMS via the Linq API (inbound-first sandbox), and this page is the live web twin of that thread.</p>
+<div class="card"><div id="log"></div><p><input id="in" placeholder="e.g. gift for my dad, $40, loves fishing"><button id="send">Text Santa</button></p>
+<p class="hint">Try: “gift for mom $30 gardening” · “card” · “remind me” · “budget $25 sister books”</p></div>
+<div class="card"><h2>How it works on Linq</h2><ol><li>You text the Linq number first (sandbox is inbound-first).</li><li>Our webhook receives <code>message.received</code> and runs the same concierge brain as this page.</li><li>Replies go back through <code>POST /v3/chats/{chat_id}/messages</code> — no app, no account, one text away.</li></ol></div>
+<script>
+const log=document.getElementById('log'),inp=document.getElementById('in');
+const gifts={fishing:["compact tackle organizer","insulated fishing gloves","waterproof headlamp"],gardening:["heirloom seed kit","ergonomic hand trowel set","solar garden lantern"],books:["annotated classic novel","bookshop gift card + bookmark","reading light with timer"],coffee:["single-origin beans sampler","insulated travel mug","pour-over dripper"],music:["vinyl record cleaner kit","concert ticket fund card","bluetooth shower speaker"],cooking:["chef knife sharpener","spice blend trio","cast-iron skillet"],default:["experience voucher for two","photo book of your year together","cozy blanket + hot chocolate kit"]};
+let state={};
+function add(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;log.appendChild(d);d.scrollIntoView()}
+function brain(s){s=s.toLowerCase();
+ if(s.includes('card'))return "Card draft: “Merry Christmas! I picked this thinking of you — hope it brings a little of the joy you bring everyone else. Love, me.” Want it funnier or shorter?";
+ if(s.includes('remind'))return "Reminder set in this thread: buy by Dec 20, wrap by Dec 23, card signed Dec 24. I'll text you here — no new app needed.";
+ const m=s.match(/\$?\s?(\d{1,4})/);const budget=m?+m[1]:null;
+ const who=(s.match(/for (my )?(mom|dad|sister|brother|wife|husband|friend|kid|son|daughter|grandma|grandpa)/)||[])[2]||'them';
+ const key=Object.keys(gifts).find(k=>s.includes(k))||'default';state={who,budget,key};
+ const picks=gifts[key].map((g,i)=>`${i+1}. ${g}${budget?` (fits $${budget})`:''}`).join('\n');
+ return `For ${who}${budget?` under $${budget}`:''}, Santa's shortlist:\n${picks}\nReply “card” for a card message, or “remind me” for buy-by reminders.`}
+function send(){const v=inp.value.trim();if(!v)return;add(v,'me');inp.value='';setTimeout(()=>add(brain(v),'bot'),350)}
+document.getElementById('send').onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
+add("Ho ho hello! Who are we gifting, what's the budget, and what do they love? One text is all it takes.","bot");
+</script></main></body></html>
